@@ -1,15 +1,20 @@
 output "ec2" {
   value = {
-    for id, i in data.aws_instance.details :
-    id => {
-      type  = i.instance_type
-      state = i.instance_state
-      az    = i.availability_zone
-      tags  = i.tags
-    }
+    instance_id   = aws_instance.EC2-Web-Server.id
+    instance_type = aws_instance.EC2-Web-Server.instance_type
+    state         = aws_instance.EC2-Web-Server.instance_state
+    tags          = aws_instance.EC2-Web-Server.tags
+  }
+}
+
+output "rds_details" {
+  value = {
+    endpoint = aws_db_instance.db1.endpoint
+    status   = aws_db_instance.db1.status
   }
 }
 
 output "ebs" {
-  value = data.aws_ebs_volumes.all.ids
+  # On récupère l'ID du volume attaché à l'instance
+  value = aws_instance.EC2-Web-Server.root_block_device[0].volume_id
 }
