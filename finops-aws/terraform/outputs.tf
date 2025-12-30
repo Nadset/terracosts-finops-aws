@@ -7,6 +7,14 @@ output "ec2" {
   }
 }
 
+output "ec2_details" {
+  value = {
+    id    = aws_instance.EC2-Web-Server.id
+    type  = aws_instance.EC2-Web-Server.instance_type
+    tags  = aws_instance.EC2-Web-Server.tags
+  }
+}
+
 output "rds_details" {
   value = {
     endpoint = aws_db_instance.db1.endpoint

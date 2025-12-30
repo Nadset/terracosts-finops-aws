@@ -1,48 +1,37 @@
-# rds.tf - Découverte read-only des instances RDS (attributs sûrs)
+# 1. La Ressource (Ce qui crée la base et génère des coûts)
+resource "aws_db_instance" "db1" {
+  allocated_storage    = 20
+  storage_type         = "gp3"
+  engine               = "postgres"
+  engine_version       = "17.6"  # Version que tu utilisais
+  instance_class       = "db.t4g.micro"
+  identifier           = "terracosts-db-nader" # Nom unique
+  username             = "postgres"
+  password             = "TonMotDePasseSecret123" # À mettre en variable plus tard
+  skip_final_snapshot  = true
+  publicly_accessible  = false
 
-# Liste des identifiers RDS
-data "aws_db_instances" "identifiers" {
-  # Filtre optionnel si besoin
-  # filter {
-  #   name   = "engine"
-  #   values = ["mysql", "postgres"]
-  # }
+  tags = {
+    Name        = "database-1"
+    Environment = "Dev"
+    Owner       = "Nader Setayesh"
+    Project     = "TerraCosts"
+  }
 }
 
-# Récupère les détails de chaque instance RDS
-data "aws_db_instance" "details" {
-  for_each = toset(data.aws_db_instances.identifiers.instance_identifiers)
-
-  db_instance_identifier = each.value
-}
-
-# Output simple pour run.sh → rds.json
+# 2. Les Outputs (Pointent maintenant vers la resource ci-dessus)
 output "rds" {
-  description = "Liste des identifiants des instances RDS"
-  value       = tolist(data.aws_db_instances.identifiers.instance_identifiers)
+  value = [aws_db_instance.db1.identifier]
 }
 
-# Output détaillé avec attributs valides et sûrs
 output "rds_details" {
-  description = "Détails complets des instances RDS"
   value = {
-    for id, instance in data.aws_db_instance.details :
-    id => {
-      engine              = instance.engine
-      engine_version      = instance.engine_version
-      db_instance_class   = instance.db_instance_class       # Nom correct
-      allocated_storage   = instance.allocated_storage
-      multi_az            = instance.multi_az
-      storage_type        = instance.storage_type
-      publicly_accessible = instance.publicly_accessible
-      address             = instance.address
-      port                = instance.port
-      master_username     = instance.master_username         # Nom correct
-      endpoint            = instance.endpoint
-      # Attributs supplémentaires souvent disponibles
-      availability_zone   = try(instance.availability_zone, null)
-      backup_retention_period = try(instance.backup_retention_period, null)
-      db_name             = try(instance.db_name, null)
+    (aws_db_instance.db1.identifier) = {
+      engine            = aws_db_instance.db1.engine
+      db_instance_class = aws_db_instance.db1.instance_class
+      endpoint          = aws_db_instance.db1.endpoint
+      status            = aws_db_instance.db1.status
+      tags              = aws_db_instance.db1.tags
     }
   }
 }
