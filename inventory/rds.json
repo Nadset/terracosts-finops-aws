@@ -1,0 +1,7 @@
+[
+  {
+    "db_instance_identifier": "mydb",
+    "engine": "postgres",
+    "tags": {"Project": "StageTerraform"}
+  }
+]

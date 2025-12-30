@@ -1,0 +1,76 @@
+services:
+  #nginx:
+  #  image: nginx:latest
+  #  container_name: terracost-nginx-1
+  #  ports:
+  #    - "80:80"
+  #  volumes:
+  #    - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro  # <-- CETTE LIGNE EST CRUCIALE
+  #  restart: always
+  #  depends_on:
+  #    - frontend
+  #    - backend
+
+  backend:
+    build: ./backend
+    container_name: terracosts-finops-backend
+    ports:
+      - "8000:8000"
+    restart: always
+    volumes:
+      - ./backend:/app
+      - /home/terracost/finops-aws/data:/data
+      - /home/terracost/finops-aws/scripts:/app/scripts # <--- AJOUTE CETTE LIGNE
+      - /home/terracost/finops-aws/terraform:/app/terraform #Terraform
+      - ~/.aws:/root/.aws:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: uvicorn app.api:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      - redis
+      - postgres
+
+  frontend:
+    build: ./frontend
+    container_name: terracosts-finops-frontend
+    ports:
+      - "8090:80"  # Le port 8090 du VPS va vers le Nginx du container frontend
+    restart: always
+    depends_on:
+      - backend
+
+  finops-aws:
+    build: ./finops-aws
+    container_name: terracosts-finops-aws
+    env_file:
+      - .env
+    volumes:
+      - ./finops-aws/data:/home/terracost/finops-aws/data
+      - ./finops-aws/.aws:/home/terracost/.aws:ro
+    command: bash scripts/run.sh
+    depends_on:
+      - redis
+      - postgres
+    restart: always
+
+  postgres:
+    image: postgres:16
+    container_name: terracosts-finops-postgres
+    environment:
+      POSTGRES_USER: terracosts
+      POSTGRES_PASSWORD: terracosts
+      POSTGRES_DB: terracosts
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql  # <--- AJOUTE CETTE LIGNE
+
+  redis:
+    image: redis:7-alpine
+    container_name: terracosts-finops-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  postgres_data:

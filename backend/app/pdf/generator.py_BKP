@@ -1,0 +1,28 @@
+from jinja2 import Environment, FileSystemLoader
+from weasyprint import HTML
+from .i18n import get_translations
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+
+env = Environment(
+    loader=FileSystemLoader(str(BASE_DIR / "templates"))
+)
+
+def generate_pdf(report: dict, lang: str = "fr") -> bytes:
+    t = get_translations(lang)
+
+    template = env.get_template("report.html")
+    html_content = template.render(
+        **report,
+        t=t,
+        lang=lang
+    )
+
+    html = HTML(
+        string=html_content,
+        base_url=str(BASE_DIR)
+    )
+
+    return html.write_pdf()
+

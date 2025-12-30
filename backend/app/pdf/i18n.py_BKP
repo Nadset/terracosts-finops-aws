@@ -1,0 +1,19 @@
+def get_translations(lang: str = "fr"):
+    translations = {
+        "fr": {
+            "title": "Rapport FinOps AWS",
+            "score": "Score global",
+            "resources": "Ressources",
+            "waste": "Gaspillages détectés",
+            "recommendations": "Recommandations"
+        },
+        "en": {
+            "title": "AWS FinOps Report",
+            "score": "Global score",
+            "resources": "Resources",
+            "waste": "Detected waste",
+            "recommendations": "Recommendations"
+        }
+    }
+
+    return translations.get(lang, translations["fr"])

@@ -1,0 +1,70 @@
+#!/bin/bash
+
+# -e : Arrête le script en cas d'erreur
+# -u : Erreur si une variable n'est pas définie
+# -o pipefail : Empêche les erreurs masquées dans les pipes
+set -euo pipefail
+
+# Définition des dossiers (Chemins relatifs au script)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DATA_DIR="$SCRIPT_DIR/../data"
+TF_DIR="$SCRIPT_DIR/../terraform"
+
+# Création du dossier data s'il n'existe pas
+mkdir -p "$DATA_DIR"
+
+echo "------------------------------------------"
+echo "📦 [1/6] Terraform : Provisioning / Refresh"
+echo "------------------------------------------"
+cd "$TF_DIR"
+terraform init -upgrade
+terraform apply -auto-approve
+
+# Export des outputs en un seul JSON pour éviter les appels multiples
+terraform output -json > "$DATA_DIR/tf_outputs_raw.json"
+
+echo "------------------------------------------"
+echo "📥 [2/6] Extraction et Nettoyage des données"
+echo "------------------------------------------"
+
+# L'astuce '// []' évite l'erreur "Cannot iterate over null" 
+# si une ressource n'existe pas dans Terraform.
+cat "$DATA_DIR/tf_outputs_raw.json" | jq '.ec2.value // []' > "$DATA_DIR/ec2.json"
+cat "$DATA_DIR/tf_outputs_raw.json" | jq '.ebs.value // []' > "$DATA_DIR/ebs.json"
+cat "$DATA_DIR/tf_outputs_raw.json" | jq '.rds.value // []' > "$DATA_DIR/rds.json"
+
+# Nettoyage du fichier temporaire
+rm "$DATA_DIR/tf_outputs_raw.json"
+
+echo "✅ Données extraites dans $DATA_DIR"
+
+echo "------------------------------------------"
+echo "🏷️ [3/6] Audit Tagging"
+echo "------------------------------------------"
+cd "$SCRIPT_DIR"
+# On vérifie si le fichier n'est pas vide avant de lancer l'audit
+if [ -s "$DATA_DIR/ec2.json" ]; then
+    ./tagging.sh
+else
+    echo "⚠️ Pas de données EC2, saut de l'audit tagging."
+fi
+
+echo "------------------------------------------"
+echo "💤 [4/6] Détection Gaspillages (Waste)"
+echo "------------------------------------------"
+./waste.sh
+
+echo "------------------------------------------"
+echo "📊 [5/6] Calcul Score FinOps"
+echo "------------------------------------------"
+./score.sh
+
+echo "------------------------------------------"
+echo "📊 [6/6] Envoi de mail FinOps"
+echo "------------------------------------------"
+
+python3 ./envoi_mail.py
+
+echo "=========================================="
+echo "✅ FinOps AWS complet pour TerraCosts"
+echo "=========================================="

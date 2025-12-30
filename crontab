@@ -1,0 +1,2 @@
+# Exécuter le scan tous les lundis à 08:00
+0 8 * * 1 /usr/bin/python3 /app/scripts/run.sh >> /var/log/cron.log 2>&1

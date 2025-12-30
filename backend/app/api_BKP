@@ -1,0 +1,168 @@
+import os
+import json
+import subprocess
+from datetime import datetime
+from typing import Optional
+
+from fastapi import FastAPI, Response, Query, HTTPException, BackgroundTasks
+from fastapi.middleware.cors import CORSMiddleware
+
+# --- IMPORTS LOCAUX ---
+try:
+    from app.pdf.generator import generate_pdf
+    from app.services.email import send_finops_report_email
+except ImportError as e:
+    print(f"⚠️ Warning: Certains modules locaux n'ont pas pu être chargés : {e}")
+
+# --- INITIALISATION ---
+app = FastAPI(
+    title="TerraCosts API",
+    version="1.1.0",
+    description="Backend FinOps pour l'analyse des coûts AWS"
+)
+
+# --- CONFIGURATION CORS ---
+# Autorise ton domaine de production et le local pour le développement
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://terracosts.com", "http://localhost:3000", "http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Chemin vers le volume partagé
+INVENTORY_DIR = "/data"
+
+# --- FONCTIONS UTILITAIRES ---
+
+def read_json(filename: str):
+    """Lit un fichier JSON dans le volume partagé /data."""
+    path = os.path.join(INVENTORY_DIR, filename)
+    if os.path.exists(path):
+        try:
+            with open(path, "r") as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"Erreur de lecture {filename}: {e}")
+            return {}
+    return {}
+
+def compute_finops_score(data: dict):
+    """Logique de calcul du score global basé sur les données AWS."""
+    aws_data = data.get("aws", {})
+    if isinstance(aws_data, dict) and "global_score" in aws_data:
+        return aws_data["global_score"]
+    return 0
+
+def run_terraform_scan():
+    """Exécute le script shell de scan."""
+    script_path = "/app/scripts/run.sh" # Vérifie ce chemin dans ton container
+    if os.path.exists(script_path):
+        subprocess.run(["bash", script_path], check=True)
+    else:
+        print(f"❌ Script non trouvé à l'emplacement : {script_path}")
+
+# --- ENDPOINTS API ---
+
+@app.get("/")
+def read_root():
+    """Route racine pour vérification rapide."""
+    return {
+        "message": "TerraCosts API is running",
+        "docs": "/docs",
+        "timestamp": datetime.utcnow().isoformat()
+    }
+
+@app.get("/api/health")
+def health_check():
+    """Vérification de l'état de santé du service."""
+    return {"status": "up", "timestamp": datetime.utcnow().isoformat()}
+
+@app.post("/api/scan")
+async def trigger_scan(background_tasks: BackgroundTasks):
+    """Déclenche le scan AWS en arrière-plan."""
+    background_tasks.add_task(run_terraform_scan)
+    return {
+        "status": "processing",
+        "message": "Scan AWS lancé en arrière-plan. Les résultats seront disponibles sous peu.",
+        "timestamp": datetime.utcnow().isoformat()
+    }
+
+@app.get("/api/score")
+def get_score():
+    """Récupère le score simplifié pour le dashboard."""
+    data = {
+        "aws": read_json("final_score.json"),
+        "ec2": read_json("ec2.json"),
+        "rds": read_json("rds.json"),
+        "ebs": read_json("ebs.json")
+    }
+    data["finops_score"] = compute_finops_score(data)
+    return data
+
+@app.get("/api/report")
+def get_report():
+    """Génère le rapport complet utilisé par le PDF et le Frontend."""
+    final_score = read_json("final_score.json")
+    tagging = read_json("tagging_report.json")
+    waste = read_json("waste_report.json")
+
+    report = {
+        "meta": {
+            "generated_at": final_score.get("timestamp", datetime.utcnow().isoformat()),
+            "cloud": "aws",
+            "status": final_score.get("status", "UNKNOWN"),
+            "currency": "EUR"
+        },
+        "score": {
+            "global": final_score.get("global_score", 0),
+            "grade": "A" if final_score.get("global_score", 0) > 80 else "B"
+        },
+        "details": {
+            "tagging_issues": tagging.get("issues", []),
+            "waste_recommendations": waste.get("savings_detected", []),
+            "resources": {
+                "ec2": read_json("ec2.json"),
+                "rds": read_json("rds.json")
+            }
+        }
+    }
+    return report
+
+@app.get("/api/report/pdf")
+def get_report_pdf(lang: str = Query("fr", enum=["fr", "en"])):
+    """Génère et retourne le flux binaire du PDF."""
+    report = get_report()
+    try:
+        pdf = generate_pdf(report, lang)
+        return Response(
+            pdf,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'inline; filename="finops-report-{lang}.pdf"'
+            }
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur PDF: {str(e)}")
+
+@app.post("/api/send-report")
+def trigger_email_report(recipient: Optional[str] = None):
+    """Génère le PDF et l'envoie via Amazon SES."""
+    report_data = get_report()
+    score = report_data["score"]["global"]
+
+    try:
+        # 1. Génération du PDF en mémoire
+        pdf_bytes = generate_pdf(report_data, lang="fr")
+
+        # 2. Envoi via le service SES (AWS)
+        result = send_finops_report_email(pdf_bytes, score, recipient)
+
+        if result["status"] == "success":
+            return {"message": "Email envoyé avec succès", "id": result["message_id"]}
+        else:
+            raise HTTPException(status_code=500, detail=result["message"])
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

@@ -1,0 +1,16 @@
+<div class="score-card">
+    <h1>{{ t.report_title }}</h1>
+    <div class="gauge">
+        <span class="score-value">{{ score.global }} / 100</span>
+    </div>
+    <p>Statut : <strong>{{ meta.status }}</strong></p>
+</div>
+
+<h3>{{ t.tagging_analysis }}</h3>
+<ul>
+    {% for issue in details.tagging_issues %}
+    <li>⚠️ {{ issue.type }} : {{ issue.resource_id }} ({{ issue.error }})</li>
+    {% else %}
+    <li>✅ Tous les tags sont conformes.</li>
+    {% endfor %}
+</ul>

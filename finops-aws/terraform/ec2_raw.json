@@ -1,0 +1,1 @@
+{"i-09d2ec54a9e210006":{"az":"us-east-1f","state":"running","tags":{"BusinessUnit":"Finance","ExpiresAt":"2025-12-31","FinOps":"true","ManagedBy":"terracosts","Project":"StageTerraform"},"type":"t3.micro"},"i-0ef7943342619e252":{"az":"us-east-1f","state":"running","tags":{"Name":"My instance -test "},"type":"t3.micro"}}

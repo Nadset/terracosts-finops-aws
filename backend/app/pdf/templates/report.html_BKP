@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: Arial, sans-serif; }
+    h1 { color: #1f2937; }
+  </style>
+</head>
+<body>
+
+<h1>{{ t.title }}</h1>
+<p><strong>Client :</strong> {{ client }}</p>
+<p>{{ t.generated }} : {{ generated_at }}</p>
+
+<h2>{{ t.score }}</h2>
+<p>{{ report.score.global }}/100</p>
+
+<h2>{{ t.waste }}</h2>
+<ul>
+  {% for r in report.waste.resources %}
+  <li>{{ r }}</li>
+  {% endfor %}
+</ul>
+
+</body>
+</html>
+

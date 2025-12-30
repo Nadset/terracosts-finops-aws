@@ -1,0 +1,35 @@
+#!/bin/bash
+
+# Configuration des chemins
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+DATA_DIR="$PROJECT_ROOT/data"
+WASTE_REPORT="$DATA_DIR/waste_report.json"
+
+mkdir -p "$DATA_DIR"
+
+echo "🔍 Analyse du gaspillage (Waste) en cours..."
+
+# Initialisation du rapport
+echo '{"timestamp": "'$(date -u +"%Y-%m-%dT%H:%M:%SZ")'", "savings_detected": []}' > "$WASTE_REPORT"
+
+# 1. Analyse EBS (Volumes non attachés ou type obsolète)
+EBS_FILE="$DATA_DIR/ebs.json"
+if [ -f "$EBS_FILE" ] && [ "$(cat "$EBS_FILE")" != "[]" ]; then
+    # Ici, on pourrait ajouter une logique pour vérifier si le volume est 'available' au lieu de 'in-use'
+    echo "ℹ️ Analyse EBS terminée."
+fi
+
+# 2. Analyse RDS (Instances sous-utilisées)
+RDS_FILE="$DATA_DIR/rds.json"
+if [ -f "$RDS_FILE" ] && [ "$(cat "$RDS_FILE")" != "[]" ]; then
+    # Exemple : Signaler si le stockage est de type 'gp2' au lieu de 'gp3' (moins cher)
+    GP2_COUNT=$(grep -c "gp2" "$RDS_FILE" || true)
+    if [ "$GP2_COUNT" -gt 0 ]; then
+        echo "💡 Optimisation trouvée : Passage de gp2 vers gp3 recommandé pour RDS."
+        tmp=$(mktemp)
+        jq '.savings_detected += [{"resource_type": "RDS", "suggestion": "Migrate gp2 to gp3", "priority": "Low"}]' "$WASTE_REPORT" > "$tmp" && mv "$tmp" "$WASTE_REPORT"
+    fi
+fi
+
+echo "✅ Rapport de gaspillage généré dans : $WASTE_REPORT"

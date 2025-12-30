@@ -1,0 +1,8 @@
+{
+  "total_ec2": 2,
+  "stopped_ec2": 0,
+  "untagged_ec2": 0,
+  "total_rds": 1,
+  "untagged_rds": 0,
+  "finops_score": 100
+}

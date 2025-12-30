@@ -1,0 +1,145 @@
+import React, { useState, useEffect } from 'react';
+import { Zap, RefreshCcw, Clock, CheckCircle } from 'lucide-react';
+import { FinOpsGauge } from './FinOpsGauge';
+import { finopsService } from '../services/api';
+
+export const Dashboard = () => {
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [lastUpdate, setLastUpdate] = useState<string>(new Date().toLocaleTimeString());
+
+  // Fonction de chargement des données (Le Fetch)
+  const loadData = async () => {
+    try {
+      const result = await finopsService.getScore();
+      setData(result);
+      setLastUpdate(new Date().toLocaleTimeString());
+    } catch (error) {
+      console.error("Erreur de chargement:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Gestion transparente du Scan + Envoi + Rafraîchissement
+  // const handleScanAndSend = async () => {
+  const handleScanAndSend = async () => {
+  if (sending) return;
+
+  setSending(true);
+  try {
+    const response = await finopsService.sendReport();
+
+    if (response.new_data) {
+      setData(response.new_data);
+      setLastUpdate(new Date().toLocaleTimeString());
+      alert("✅ Audit AWS réussi !");
+    }
+  } catch (error: any) {
+    console.error("Erreur:", error);
+    // Gestion du code 429 (Too Many Requests / Lock actif)
+    if (error.response?.status === 429) {
+      alert("⏳ Un scan est déjà en cours sur le serveur. Veuillez patienter une minute.");
+    } else {
+      alert("❌ Le scan prend plus de temps que prévu. Vérifiez vos emails dans 2 minutes.");
+    }
+  } finally {
+    setSending(false);
+  }
+};
+  // Chargement initial au montage du composant
+  useEffect(() => {
+    loadData();
+    
+    // Optionnel : Rafraîchissement automatique toutes les 10 minutes (Polling)
+    const interval = setInterval(loadData, 600000);
+    return () => clearInterval(interval);
+  }, []);
+
+  if (loading) return (
+    <div className="flex flex-col items-center justify-center h-screen font-sans text-blue-600 bg-slate-50">
+      <RefreshCcw className="animate-spin mb-4" size={48} />
+      <span className="font-bold tracking-widest uppercase text-xs">Initialisation FinOps...</span>
+    </div>
+  );
+
+  return (
+    <div className="max-w-6xl mx-auto p-8 font-sans animate-in fade-in duration-700">
+      {/* Header avec bouton synchronisé */}
+      <div className="flex justify-between items-center mb-10">
+        <div>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tighter uppercase">
+            TerraCosts <span className="text-blue-600">FinOps</span>
+          </h1>
+          <div className="flex items-center gap-2 text-slate-500 text-sm mt-1">
+            <Clock size={14} />
+            <span>Dernière synchronisation : {lastUpdate}</span>
+          </div>
+        </div>
+
+        <button
+          onClick={handleScanAndSend}
+          disabled={sending}
+          className={`flex items-center gap-2 px-8 py-4 rounded-2xl font-black uppercase text-xs tracking-widest transition-all shadow-xl active:scale-95 ${
+            sending 
+              ? 'bg-slate-200 text-slate-500 cursor-not-allowed' 
+              : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20'
+          }`}
+        >
+          {sending ? (
+            <RefreshCcw className="animate-spin" size={18} />
+          ) : (
+            <Zap size={18} fill="currentColor" />
+          )}
+          {sending ? "Scan AWS en cours..." : "Lancer Audit & Email"}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {/* Jauge de Score */}
+        <div className="bg-white p-2 rounded-3xl shadow-sm border border-slate-100 flex justify-center items-center">
+          <FinOpsGauge
+            score={data?.global || 0}
+            grade={data?.grade || 'N/A'}
+          />
+        </div>
+
+        {/* Détails Techniques */}
+        <div className="md:col-span-2 bg-slate-900 text-white p-8 rounded-3xl shadow-2xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-8 opacity-10">
+             <CheckCircle size={120} />
+          </div>
+          
+          <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+            <div className="w-2 h-6 bg-blue-500 rounded-full"></div>
+            Analyse d'Infrastructure
+          </h2>
+          
+          <div className="grid grid-cols-2 gap-6 relative z-10">
+            <div className="bg-slate-800/50 p-4 rounded-2xl border border-slate-700">
+              <p className="text-slate-400 text-[10px] uppercase font-bold tracking-widest mb-1">Status</p>
+              <p className="text-emerald-400 font-mono text-sm">● Opérationnel</p>
+            </div>
+            <div className="bg-slate-800/50 p-4 rounded-2xl border border-slate-700">
+              <p className="text-slate-400 text-[10px] uppercase font-bold tracking-widest mb-1">Moteur de Scan</p>
+              <p className="text-blue-400 font-mono text-sm">Terraform 1.7.0</p>
+            </div>
+          </div>
+
+          <div className="mt-8">
+            <p className="text-slate-400 text-sm leading-relaxed">
+              Les données affichées reflètent l'état actuel de votre infrastructure AWS. 
+              Le score FinOps est calculé sur la base du <span className="text-blue-400">Tagging Compliance</span> et du <span className="text-emerald-400">Waste Management</span>.
+            </p>
+          </div>
+
+          <div className="mt-6 pt-6 border-t border-slate-800 flex justify-between items-center">
+             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest italic">IT Architect Console v1.2</span>
+             <span className="bg-blue-500/20 text-blue-400 px-3 py-1 rounded-full text-[10px] font-bold">AWS Real-time</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

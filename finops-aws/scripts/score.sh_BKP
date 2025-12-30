@@ -1,0 +1,48 @@
+#!/bin/bash
+
+# Configuration des chemins
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+DATA_DIR="$PROJECT_ROOT/data"
+FINAL_SCORE_FILE="$DATA_DIR/final_score.json"
+
+echo "📊 Calcul du Score FinOps TerraCosts..."
+
+# Vérification de l'existence des rapports précédents
+TAG_REPORT="$DATA_DIR/tagging_report.json"
+WASTE_REPORT="$DATA_DIR/waste_report.json"
+
+# Valeurs par défaut
+TAG_ISSUES=0
+WASTE_ISSUES=0
+
+if [ -f "$TAG_REPORT" ]; then
+    TAG_ISSUES=$(jq '.issues | length' "$TAG_REPORT")
+fi
+
+if [ -f "$WASTE_REPORT" ]; then
+    WASTE_ISSUES=$(jq '.savings_detected | length' "$WASTE_REPORT")
+fi
+
+# Logique de calcul simple (Architecture MVP) :
+# On part de 100 et on retire 10 points par problème détecté
+BASE_SCORE=100
+PENALTY=$(( (TAG_ISSUES + WASTE_ISSUES) * 10 ))
+FINAL_SCORE=$(( BASE_SCORE - PENALTY ))
+
+# S'assurer que le score ne descend pas en dessous de 0
+if [ "$FINAL_SCORE" -lt 0 ]; then FINAL_SCORE=0; fi
+
+# Génération du JSON final pour le Backend
+echo "{
+  \"timestamp\": \"$(date -u +"%Y-%m-%dT%H:%M:%SZ")\",
+  \"global_score\": $FINAL_SCORE,
+  \"summary\": {
+    \"tagging_issues\": $TAG_ISSUES,
+    \"waste_opportunities\": $WASTE_ISSUES
+  },
+  \"status\": \"$( [ $FINAL_SCORE -gt 70 ] && echo "GOOD" || echo "NEEDS_OPTIMIZATION" )\"
+}" > "$FINAL_SCORE_FILE"
+
+echo "✅ Score calculé : $FINAL_SCORE/100"
+echo "📂 Rapport complet disponible dans : $FINAL_SCORE_FILE"

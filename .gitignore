@@ -1,0 +1,15 @@
+.terraform/
+*.tfstate*
+data/*.json
+.aws/
+.env
+terraform.tfvars
+finops-aws/.aws/
+/opt/terracosts-finops/cerbot.sh
+/home/terracost/cerbot.sh
+/opt/terracosts-finops-20251217/cerbot.sh
+/opt/terracosts-finops_Backup_202051612/cerbot.sh
+./certbot/conf/letsencrypt
+certbot/
+.certbot/
+terraform.tfstate*

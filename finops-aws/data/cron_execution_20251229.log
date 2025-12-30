@@ -1,0 +1,108 @@
+------------------------------------------
+📦 [1/6] Terraform : Provisioning / Refresh
+------------------------------------------
+
+[0m[1mInitializing the backend...[0m
+
+[0m[1mInitializing provider plugins...[0m
+- Finding hashicorp/aws versions matching "~> 5.0"...
+- Using previously-installed hashicorp/aws v5.100.0
+
+[0m[1m[32mTerraform has been successfully initialized![0m[32m[0m
+[0m[32m
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.[0m
+[0m[1mdata.aws_db_instances.identifiers: Reading...[0m[0m
+[0m[1mdata.aws_instances.all: Reading...[0m[0m
+[0m[1mdata.aws_ebs_volumes.all: Reading...[0m[0m
+[0m[1mdata.aws_db_instances.identifiers: Read complete after 1s [id=us-east-1][0m
+[0m[1mdata.aws_db_instance.details["database-1"]: Reading...[0m[0m
+[0m[1mdata.aws_ebs_volumes.all: Read complete after 1s [id=us-east-1][0m
+[0m[1mdata.aws_instances.all: Read complete after 1s [id=us-east-1][0m
+[0m[1mdata.aws_instance.details["i-04ce35f7244dffd1b"]: Reading...[0m[0m
+[0m[1mdata.aws_db_instance.details["database-1"]: Read complete after 0s [id=database-1][0m
+[0m[1mdata.aws_instance.details["i-04ce35f7244dffd1b"]: Read complete after 2s [id=i-04ce35f7244dffd1b][0m
+
+[0m[1m[32mNo changes.[0m[1m Your infrastructure matches the configuration.[0m
+
+[0mTerraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+[0m[1m[32m
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+[0m[0m[1m[32m
+Outputs:
+
+[0mebs = tolist([
+  "vol-01d43c8b3faf36ade",
+])
+ec2 = {
+  "i-04ce35f7244dffd1b" = {
+    "az" = "us-east-1a"
+    "state" = "running"
+    "tags" = tomap({
+      "Environment" = "Dev"
+      "Name" = "EC2-Web-Server"
+      "Owner" = "Nader Setayesh"
+      "Project" = "TerraCosts"
+    })
+    "type" = "t3.micro"
+  }
+}
+rds = tolist([
+  "database-1",
+])
+rds_details = {
+  "database-1" = {
+    "address" = "database-1.cuv6u44kqrkn.us-east-1.rds.amazonaws.com"
+    "allocated_storage" = 20
+    "availability_zone" = "us-east-1a"
+    "backup_retention_period" = 1
+    "db_instance_class" = "db.t4g.micro"
+    "db_name" = ""
+    "endpoint" = "database-1.cuv6u44kqrkn.us-east-1.rds.amazonaws.com:5432"
+    "engine" = "postgres"
+    "engine_version" = "17.6"
+    "master_username" = "postgres"
+    "multi_az" = false
+    "port" = 5432
+    "publicly_accessible" = false
+    "storage_type" = "gp3"
+  }
+}
+------------------------------------------
+📥 [2/6] Extraction et Nettoyage des données
+------------------------------------------
+✅ Données extraites dans /home/terracost/finops-aws/scripts/../data
+------------------------------------------
+🏷️ [3/6] Audit Tagging
+------------------------------------------
+🏷️ Analyse de la Gouvernance (Tagging Compliance)...
+✅ Analyse Tagging terminée.
+------------------------------------------
+💤 [4/6] Détection Gaspillages (Waste)
+------------------------------------------
+🔍 Analyse des gaspillages (Waste Detection)...
+✅ Analyse Waste terminée.
+------------------------------------------
+📊 [5/6] Calcul Score FinOps
+------------------------------------------
+📊 Calcul du Score FinOps...
+✅ final_score.json généré (Score: 98%)
+------------------------------------------
+🚀 [6/6] Synchronisation Dashboard & Notifications
+------------------------------------------
+📩 Traitement du rapport FinOps (Score: 98%, Grade: A)...
+🚀 Mise à jour du Dashboard sur http://localhost:8000/api/scores...
+✅ Dashboard mis à jour (98%).
+📧 Déclenchement de l'envoi email via http://localhost:8000/api/send-report...
+✅ Email envoyé avec succès ! Réponse : {'status': 'started', 'message': 'Scan AWS lancé en tâche de fond.'}
+🧹 Nettoyage des fichiers temporaires...
+==========================================
+✅ FinOps AWS complet pour TerraCosts
+==========================================
+Scan automatique terminé le Mon Dec 29 08:00:12 UTC 2025

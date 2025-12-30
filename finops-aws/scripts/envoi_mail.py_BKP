@@ -1,0 +1,31 @@
+import requests
+import sys
+
+def trigger_finops_email():
+    print("🚀 Début du flux d'envoi d'email...")
+    
+    # URL locale au container backend
+    API_URL = "http://127.0.0.1:8000"
+
+    try:
+        # 1. Vérification que les données sont prêtes
+        print(f"🔍 Lecture du rapport sur {API_URL}...")
+        report = requests.get(f"{API_URL}/api/report", timeout=10)
+        
+        if report.status_code == 200:
+            # 2. Appel du service d'envoi d'email (SES)
+            print("📧 Envoi de l'alerte email via AWS SES...")
+            response = requests.post(f"{API_URL}/api/send-report", timeout=30)
+            
+            if response.status_code == 200:
+                print(f"✅ Succès ! Réponse API : {response.json()}")
+            else:
+                print(f"❌ Erreur envoi : {response.text}")
+        else:
+            print("❌ Rapport non disponible.")
+
+    except Exception as e:
+        print(f"❌ Erreur critique : {e}")
+
+if __name__ == "__main__":
+    trigger_finops_email()

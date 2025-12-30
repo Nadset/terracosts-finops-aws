@@ -1,0 +1,43 @@
+#!/bin/bash
+
+# Détermination des chemins absolus
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+DATA_DIR="$PROJECT_ROOT/data"
+OUTPUT_FILE="$DATA_DIR/tagging_report.json"
+
+# Créer le dossier data s'il n'existe pas
+mkdir -p "$DATA_DIR"
+
+echo "🔍 Analyse des tags en cours..."
+
+# Initialiser le fichier de rapport avec une structure JSON propre
+echo '{"timestamp": "'$(date -u +"%Y-%m-%dT%H:%M:%SZ")'", "issues": []}' > "$OUTPUT_FILE"
+
+# 1. Analyse des instances EC2
+EC2_FILE="$DATA_DIR/ec2.json"
+
+if [ -f "$EC2_FILE" ] && [ "$(cat "$EC2_FILE")" != "[]" ]; then
+    # On utilise jq pour filtrer les instances sans tags
+    # On map les IDs pour créer un rapport
+    MISSING_TAGS=$(jq -r 'to_entries[] | select(.value.tags == {}) | .key' "$EC2_FILE")
+    
+    for id in $MISSING_TAGS; do
+        echo "⚠️ Instance sans tags détectée : $id"
+        # On ajoute l'alerte au rapport JSON
+        tmp=$(mktemp)
+        jq --arg id "$id" '.issues += [{"resource_id": $id, "type": "EC2", "error": "Missing all tags"}]' "$OUTPUT_FILE" > "$tmp" && mv "$tmp" "$OUTPUT_FILE"
+    done
+else
+    echo "ℹ️ Aucune donnée EC2 à analyser."
+fi
+
+# 2. Analyse des volumes EBS (Ton output Terraform est une liste d'IDs)
+EBS_FILE="$DATA_DIR/ebs.json"
+if [ -f "$EBS_FILE" ] && [ "$(cat "$EBS_FILE")" != "[]" ]; then
+    # Comme ton output EBS n'a que les IDs, on signale qu'ils doivent être vérifiés
+    # Pour une version plus avancée, il faudrait faire un 'aws ec2 describe-volumes'
+    echo "ℹ️ Analyse des volumes EBS terminée."
+fi
+
+echo "✅ Rapport de tagging généré dans : $OUTPUT_FILE"

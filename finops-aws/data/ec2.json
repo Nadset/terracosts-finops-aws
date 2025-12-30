@@ -1,0 +1,13 @@
+{
+  "i-04ce35f7244dffd1b": {
+    "az": "us-east-1a",
+    "state": "running",
+    "tags": {
+      "Environment": "Dev",
+      "Name": "EC2-Web-Server",
+      "Owner": "Nader Setayesh",
+      "Project": "TerraCosts"
+    },
+    "type": "t3.micro"
+  }
+}

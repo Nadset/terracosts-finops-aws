@@ -1,0 +1,134 @@
+{
+  "ebs": {
+    "sensitive": false,
+    "type": [
+      "list",
+      "string"
+    ],
+    "value": [
+      "vol-095671959062fc2cb",
+      "vol-02c22141637d3456e"
+    ]
+  },
+  "ec2": {
+    "sensitive": false,
+    "type": [
+      "object",
+      {
+        "i-0b2e6304b07da0fa0": [
+          "object",
+          {
+            "az": "string",
+            "state": "string",
+            "tags": [
+              "map",
+              "string"
+            ],
+            "type": "string"
+          }
+        ]
+      }
+    ],
+    "value": {
+      "i-0b2e6304b07da0fa0": {
+        "az": "us-east-1a",
+        "state": "running",
+        "tags": {
+          "Name": "my seconde test"
+        },
+        "type": "t3.micro"
+      }
+    }
+  },
+  "rds": {
+    "sensitive": false,
+    "type": [
+      "list",
+      "string"
+    ],
+    "value": [
+      "database-1",
+      "database-2"
+    ]
+  },
+  "rds_details": {
+    "sensitive": false,
+    "type": [
+      "object",
+      {
+        "database-1": [
+          "object",
+          {
+            "address": "string",
+            "allocated_storage": "number",
+            "availability_zone": "string",
+            "backup_retention_period": "number",
+            "db_instance_class": "string",
+            "db_name": "string",
+            "endpoint": "string",
+            "engine": "string",
+            "engine_version": "string",
+            "master_username": "string",
+            "multi_az": "bool",
+            "port": "number",
+            "publicly_accessible": "bool",
+            "storage_type": "string"
+          }
+        ],
+        "database-2": [
+          "object",
+          {
+            "address": "string",
+            "allocated_storage": "number",
+            "availability_zone": "string",
+            "backup_retention_period": "number",
+            "db_instance_class": "string",
+            "db_name": "string",
+            "endpoint": "string",
+            "engine": "string",
+            "engine_version": "string",
+            "master_username": "string",
+            "multi_az": "bool",
+            "port": "number",
+            "publicly_accessible": "bool",
+            "storage_type": "string"
+          }
+        ]
+      }
+    ],
+    "value": {
+      "database-1": {
+        "address": "database-1.cuv6u44kqrkn.us-east-1.rds.amazonaws.com",
+        "allocated_storage": 20,
+        "availability_zone": "us-east-1b",
+        "backup_retention_period": 1,
+        "db_instance_class": "db.t4g.micro",
+        "db_name": "",
+        "endpoint": "database-1.cuv6u44kqrkn.us-east-1.rds.amazonaws.com:5432",
+        "engine": "postgres",
+        "engine_version": "17.6",
+        "master_username": "postgres",
+        "multi_az": false,
+        "port": 5432,
+        "publicly_accessible": false,
+        "storage_type": "gp2"
+      },
+      "database-2": {
+        "address": "database-2.cuv6u44kqrkn.us-east-1.rds.amazonaws.com",
+        "allocated_storage": 20,
+        "availability_zone": "us-east-1b",
+        "backup_retention_period": 1,
+        "db_instance_class": "db.t4g.micro",
+        "db_name": "",
+        "endpoint": "database-2.cuv6u44kqrkn.us-east-1.rds.amazonaws.com:3306",
+        "engine": "mysql",
+        "engine_version": "8.0.43",
+        "master_username": "admin",
+        "multi_az": false,
+        "port": 3306,
+        "publicly_accessible": false,
+        "storage_type": "gp2"
+      }
+    }
+  }
+}

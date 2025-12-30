@@ -1,0 +1,13 @@
+const API_BASE_URL = '/api';
+
+export const finopsService = {
+  getScore: async () => {
+    const response = await fetch(`${API_BASE_URL}/api/score`);
+    if (!response.ok) throw new Error('Erreur réseau');
+    return response.json();
+  },
+  sendReport: async () => {
+    const response = await fetch(`${API_BASE_URL}/api/send-report`, { method: 'POST' });
+    return response.json();
+  }
+};

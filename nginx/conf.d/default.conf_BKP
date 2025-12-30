@@ -1,0 +1,51 @@
+# Redirection HTTP vers HTTPS + ACME challenge pour Certbot
+server {
+    listen 80;
+    server_name terracosts.com www.terracosts.com;
+
+    # ACME challenge pour Certbot
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    # Redirection de tout le reste vers HTTPS
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# Serveur HTTPS principal
+server {
+    listen 443 ssl;
+    server_name terracosts.com www.terracosts.com;
+
+    # Certificats Let's Encrypt
+    ssl_certificate /etc/letsencrypt/live/terracosts.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/terracosts.com/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    # Frontend React
+    root /usr/share/nginx/html;
+    index index.html;
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    # Backend FastAPI
+    location /api/ {
+        proxy_pass http://backend:8000/;
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Optionnel : logs
+    access_log /var/log/nginx/access.log;
+    error_log /var/log/nginx/error.log;
+}
+
