@@ -18,20 +18,3 @@ resource "aws_db_instance" "db1" {
     Project     = "TerraCosts"
   }
 }
-
-# 2. Les Outputs (Pointent maintenant vers la resource ci-dessus)
-output "rds" {
-  value = [aws_db_instance.db1.identifier]
-}
-
-output "rds_details" {
-  value = {
-    (aws_db_instance.db1.identifier) = {
-      engine            = aws_db_instance.db1.engine
-      db_instance_class = aws_db_instance.db1.instance_class
-      endpoint          = aws_db_instance.db1.endpoint
-      status            = aws_db_instance.db1.status
-      tags              = aws_db_instance.db1.tags
-    }
-  }
-}
